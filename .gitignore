@@ -1,0 +1,16 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raw orbit products are large and are fetched separately
+campaign_data/
+*.EOF
+*.sp3
+*.sp3.gz
+
+# Local development documents, not part of the published repository
+HLD*.md
+external_note.md
+phase1/README.md
