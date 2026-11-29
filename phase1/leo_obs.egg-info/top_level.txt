@@ -1,4 +1,0 @@
-leo_obs
-results
-tests
-tools

@@ -12,3 +12,4 @@ campaign_data/
 
 # Local development documents, not part of the published repository
 HLD*.md
+*.egg-info/
