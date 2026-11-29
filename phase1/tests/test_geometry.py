@@ -62,3 +62,13 @@ def test_tangent_basis_is_orthonormal_and_orthogonal_to_los():
         assert abs(e1 @ e2) < 1e-12
         assert abs(e1 @ u) < 1e-12
         assert abs(e2 @ u) < 1e-12
+
+
+def test_fixed_tangent_reference_is_continuous_through_gcrs_pole():
+    reference = np.array([1.0, 0.0, 0.0])
+    # This arc crosses +z.  The old east-vector fallback flips conventions at
+    # the pole; a campaign-fixed reference does not.
+    vectors = [unit(np.array([0.0, y, 1.0])) for y in (1e-5, 1e-8, -1e-8, -1e-5)]
+    bases = [tangent_basis(u, reference)[0] for u in vectors]
+    for before, after in zip(bases, bases[1:]):
+        assert before @ after > 0.999999

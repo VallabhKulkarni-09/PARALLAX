@@ -29,7 +29,21 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -e .
 
-      - name: Run test suite
-        run: python -m pytest phase1/tests -q
+      - name: Run test suite and synthetic-results drift check
+        run: |
+          python -m pytest phase1/tests -q
+          cp phase1/results/phase1_sweep.csv /tmp/phase1_sweep.csv
+          python phase1/run_phase1.py
+          python - <<'PY'
+          import numpy as np
+          a = np.genfromtxt('/tmp/phase1_sweep.csv', delimiter=',', names=True, dtype=None, encoding=None)
+          b = np.genfromtxt('phase1/results/phase1_sweep.csv', delimiter=',', names=True, dtype=None, encoding=None)
+          assert a.shape == b.shape
+          for field in a.dtype.names:
+              if np.issubdtype(a[field].dtype, np.number):
+                  assert np.allclose(a[field], b[field], atol=1e-4, rtol=0)
+              else:
+                  assert np.array_equal(a[field], b[field])
+          PY

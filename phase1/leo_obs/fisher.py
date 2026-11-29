@@ -56,8 +56,9 @@ class Observability:
 def fisher_matrix(
     observations: list[Observation],
     x0: np.ndarray | None = None,
+    pointing_prior_sigma: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return ``(F, J_stack)`` with ``F = sum_i J_i^T R_i^-1 J_i``."""
+    """Return information, optionally with a one-axis pointing prior in rad."""
     if x0 is None:
         x0 = np.zeros(3)
     F = np.zeros((3, 3))
@@ -67,6 +68,10 @@ def fisher_matrix(
         W = np.eye(2) / obs.sigma**2
         F += J.T @ W @ J
         Js.append(J)
+    if pointing_prior_sigma is not None:
+        if pointing_prior_sigma <= 0:
+            raise ValueError("pointing_prior_sigma must be positive")
+        F[1:, 1:] += np.eye(2) / float(pointing_prior_sigma) ** 2
     return F, np.array(Js)
 
 
@@ -74,8 +79,9 @@ def analyse(
     observations: list[Observation],
     x0: np.ndarray | None = None,
     rcond: float = 1e-12,
+    pointing_prior_sigma: float | None = None,
 ) -> Observability:
-    F, _ = fisher_matrix(observations, x0)
+    F, _ = fisher_matrix(observations, x0, pointing_prior_sigma)
 
     sv = np.linalg.svd(F, compute_uv=False)
     smax = float(sv[0]) if sv.size else 0.0

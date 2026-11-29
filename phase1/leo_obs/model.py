@@ -21,8 +21,15 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from .constants import ARCSEC
-from .geometry import aberrate, light_time_solve, tangent_basis, unit
+from .geometry import (
+    aberrate,
+    aberration_derivative,
+    light_time_solve,
+    tangent_basis,
+    unit,
+)
 from .orbits import Ephemeris
+from .pointing import PointingModel, SkyFixed
 
 
 @dataclass
@@ -35,12 +42,40 @@ class Observation:
     e1: np.ndarray                 # local east at nominal LOS
     e2: np.ndarray                 # local north at nominal LOS
     target_id: str = ""
+    pointing_model: PointingModel = SkyFixed()
 
 
 def geometric_los(observer: Ephemeris, target: Ephemeris, t: float) -> np.ndarray:
     """Aberrated, light-time-corrected unit LOS at zero bias."""
     _, r_t, r_o, v_o = light_time_solve(observer, target, t)
     return aberrate(unit(r_t - r_o), v_o)
+
+
+def timing_column(obs: Observation, acceleration_step: float = 0.1) -> np.ndarray:
+    """Analytic ``d(residual)/d(dt)`` at zero bias.
+
+    The retarded target velocity is differentiated through the light-time
+    equation.  The observer acceleration needed by the aberration derivative
+    is estimated from its velocity only; ``Ephemeris`` deliberately exposes no
+    acceleration contract.  This is still distinct from differencing the LOS
+    and is checked against the latter in tests.
+    """
+    tau, r_t, r_o, v_o = light_time_solve(obs.observer, obs.target, obs.t)
+    r = r_t - r_o
+    distance = float(np.linalg.norm(r))
+    u = r / distance
+    v_t = obs.target.state(obs.t - tau)[1]
+    # tau' = u.(v_t-v_o)/c / (1 + u.v_t/c)
+    tau_dot = float(u @ (v_t - v_o)) / (299792458.0 + float(u @ v_t))
+    dr_dt = v_t * (1.0 - tau_dot) - v_o
+    du_dt = (np.eye(3) - np.outer(u, u)) @ dr_dt / distance
+    h = float(acceleration_step)
+    v_plus = obs.observer.state(obs.t + h)[1]
+    v_minus = obs.observer.state(obs.t - h)[1]
+    a_o = (v_plus - v_minus) / (2.0 * h)
+    du_ab_dt = aberration_derivative(u, du_dt, v_o, a_o)
+    # residual is observed minus predicted.
+    return -np.array([float(du_ab_dt @ obs.e1), float(du_ab_dt @ obs.e2)])
 
 
 def predict(obs: Observation, x: np.ndarray) -> np.ndarray:
@@ -50,7 +85,7 @@ def predict(obs: Observation, x: np.ndarray) -> np.ndarray:
 
     _, r_t, r_o, v_o = light_time_solve(obs.observer, obs.target, t)
     u = aberrate(unit(r_t - r_o), v_o)
-    return unit(u + da * obs.e1 + dd * obs.e2)
+    return unit(u + obs.pointing_model.displacement(obs, t, u, np.array([da, dd])))
 
 
 def residual(obs: Observation, x: np.ndarray) -> np.ndarray:
@@ -74,6 +109,26 @@ def jacobian(
     """
     x = np.asarray(x, dtype=float)
     J = np.zeros((2, 3))
+    # The pointing columns are exact only for the historical sky-fixed model.
+    J[:, 0] = timing_column(obs)
+    for k in range(1, 3):
+        h = step[k]
+        xp = x.copy()
+        xm = x.copy()
+        xp[k] += h
+        xm[k] -= h
+        J[:, k] = (residual(obs, xp) - residual(obs, xm)) / (2.0 * h)
+    return J
+
+
+def numerical_jacobian(
+    obs: Observation,
+    x: np.ndarray,
+    step: tuple[float, float, float] = (1.0e-2, 1.0e-6, 1.0e-6),
+) -> np.ndarray:
+    """Central-difference Jacobian retained as a test oracle."""
+    x = np.asarray(x, dtype=float)
+    J = np.zeros((2, 3))
     for k in range(3):
         h = step[k]
         xp = x.copy()
@@ -93,6 +148,8 @@ def build_observation(
     rng: np.random.Generator | None = None,
     target_id: str = "",
     truth_observer: Ephemeris | None = None,
+    basis_reference: np.ndarray | None = None,
+    pointing_model: PointingModel | None = None,
 ) -> Observation:
     """Create a synthetic observation with optional injected bias and noise.
 
@@ -102,7 +159,7 @@ def build_observation(
     offset, so whatever bias it induces shows up in the recovered parameters.
     """
     u0 = geometric_los(observer, target, t)
-    e1, e2 = tangent_basis(u0)
+    e1, e2 = tangent_basis(u0, basis_reference)
 
     obs = Observation(
         t=float(t),
@@ -113,6 +170,7 @@ def build_observation(
         e1=e1,
         e2=e2,
         target_id=target_id,
+        pointing_model=SkyFixed() if pointing_model is None else pointing_model,
     )
 
     if injected is None:
@@ -137,7 +195,12 @@ def build_observations(
     rng: np.random.Generator | None = None,
     target_id: str = "",
     truth_observer: Ephemeris | None = None,
+    basis_reference: np.ndarray | None = None,
+    pointing_model: PointingModel | None = None,
 ) -> list[Observation]:
+    # A pointing model that is fixed over a campaign passes a single reference
+    # here (normally ``stable_tangent_reference`` at campaign start).  Leaving
+    # it unset preserves the published Phase 1 sky-east/north convention.
     return [
         build_observation(
             observer,
@@ -148,6 +211,8 @@ def build_observations(
             rng,
             target_id,
             truth_observer,
+            basis_reference,
+            pointing_model,
         )
         for t in times
     ]

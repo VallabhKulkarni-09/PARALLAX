@@ -58,9 +58,12 @@ selection can differ from the median by a factor of several.
 
 Three candidate explanations were tested and did not survive their controls:
 target inclination diversity, relative velocity, and simply observing for a
-longer campaign. Pass selection remains the first-order variable. The
-underlying mechanism is still open, and the project reports it as open rather
-than replacing it with an unverified claim.
+longer campaign. Pass selection remains the first-order variable. For the
+current sky-fixed pointing model, its mechanism has a closed form: timing
+separates from pointing when the apparent tangent-plane angular-velocity vector
+varies across the observations. A constant pointing offset can absorb its mean,
+but not its scatter. With equal noise, timing information is proportional to
+`N * trace(Cov(g))`, where `g` is the timing Jacobian column.
 
 ## How the measurement works
 
@@ -171,8 +174,9 @@ These are stated explicitly because they set the scale of the result:
 - The Cramér–Rao bound is formal. Orbit error, attitude error, and distortion are
   not included. The numbers rank geometries; they are not a system-level timing
   or accuracy promise.
-- The physical mechanism behind the observed dependence on pass selection is not
-  identified. The project documents that boundary rather than closing it.
+- The closed-form geometry result applies to the current sky-fixed pointing
+  model. It must be generalised and revalidated for inertial and body-fixed
+  camera-error models.
 
 ## License
 

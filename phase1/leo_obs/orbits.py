@@ -18,6 +18,56 @@ from .frames import itrs_to_gcrs
 from .sp3 import Sp3Data
 
 
+@dataclass(frozen=True)
+class CoverageReport:
+    """Whether an ephemeris can support a requested continuous campaign."""
+
+    complete: bool
+    start_covered: bool
+    end_covered: bool
+    cadence_s: float
+    gaps: tuple[tuple[float, float], ...]
+
+
+def check_coverage(
+    data: Sp3Data,
+    t0: float,
+    t1: float,
+    max_gap_s: float | None = None,
+) -> CoverageReport:
+    """Check endpoint and internal-gap coverage before running Track B.
+
+    The default permitted gap is 1.5 times the record's median cadence.  This
+    accepts ordinary file-boundary overlaps while rejecting a missing orbit
+    segment that an interpolator would otherwise bridge silently.
+    """
+    if t1 <= t0:
+        raise ValueError("coverage window must have t1 > t0")
+    times = np.asarray(data.times, dtype=float)
+    if len(times) < 2:
+        raise ValueError("at least two ephemeris records are required")
+    steps = np.diff(times)
+    cadence = float(np.median(steps))
+    if cadence <= 0:
+        raise ValueError("ephemeris epochs must be strictly increasing")
+    allowed = 1.5 * cadence if max_gap_s is None else float(max_gap_s)
+    internal = np.where(steps > allowed)[0]
+    gaps = tuple(
+        (float(times[i]), float(times[i + 1]))
+        for i in internal
+        if times[i] < t1 and times[i + 1] > t0
+    )
+    start_covered = bool(times[0] <= t0)
+    end_covered = bool(times[-1] >= t1)
+    return CoverageReport(
+        complete=start_covered and end_covered and not gaps,
+        start_covered=start_covered,
+        end_covered=end_covered,
+        cadence_s=cadence,
+        gaps=gaps,
+    )
+
+
 class Ephemeris(Protocol):
     def state(self, t: float) -> tuple[np.ndarray, np.ndarray]:
         """Return GCRS position (m) and velocity (m/s) at GPS seconds ``t``."""

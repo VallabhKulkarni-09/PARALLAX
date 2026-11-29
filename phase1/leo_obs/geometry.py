@@ -68,13 +68,60 @@ def aberrate(u: np.ndarray, v_observer: np.ndarray) -> np.ndarray:
     return unit(p)
 
 
-def tangent_basis(u: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return local east and north unit vectors orthogonal to ``u``."""
-    z = np.array([0.0, 0.0, 1.0])
-    e = np.cross(z, u)
-    if np.linalg.norm(e) < 1e-9:          # u near a pole: pick another axis
-        z = np.array([1.0, 0.0, 0.0])
-        e = np.cross(z, u)
+def aberration_derivative(
+    u: np.ndarray,
+    du_dt: np.ndarray,
+    v_observer: np.ndarray,
+    dv_observer_dt: np.ndarray,
+) -> np.ndarray:
+    """Time derivative of :func:`aberrate`.
+
+    This is the derivative of the same Lorentz transform used by ``aberrate``.
+    Keeping it beside the forward transform makes the timing Jacobian explicit
+    and leaves central differencing available as an independent test oracle.
+    """
+    beta = np.asarray(v_observer, dtype=float) / C_LIGHT
+    dbeta = np.asarray(dv_observer_dt, dtype=float) / C_LIGHT
+    b2 = float(beta @ beta)
+    s = np.sqrt(1.0 - b2)
+    q = 1.0 + s
+    ub = float(u @ beta)
+    ds = -float(beta @ dbeta) / s
+    dw = (float(du_dt @ beta) + float(u @ dbeta)) / q - ub * ds / q**2
+    w = 1.0 + ub / q
+    p = s * u + w * beta
+    dp = ds * u + s * du_dt + dw * beta + w * dbeta
+    p_hat = unit(p)
+    return (np.eye(3) - np.outer(p_hat, p_hat)) @ dp / np.linalg.norm(p)
+
+
+def stable_tangent_reference(u: np.ndarray) -> np.ndarray:
+    """Choose a Cartesian reference least aligned with ``u``.
+
+    A campaign stores this vector once and supplies it to ``tangent_basis`` for
+    every observation.  That avoids redefining a constant pointing offset when
+    the line of sight crosses the GCRS pole.
+    """
+    axes = np.eye(3)
+    return axes[int(np.argmin(np.abs(axes @ unit(u))))]
+
+
+def tangent_basis(
+    u: np.ndarray, reference: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return a tangent basis, optionally transported from a fixed reference.
+
+    Without ``reference`` this preserves the historical east/north convention.
+    With it, the projected reference defines the first axis continuously over
+    an arc, including a GCRS-pole crossing.
+    """
+    if reference is None:
+        reference = np.array([0.0, 0.0, 1.0])
+        if np.linalg.norm(np.cross(reference, u)) < 1e-9:
+            reference = np.array([1.0, 0.0, 0.0])
+    e = np.cross(reference, u)
+    if np.linalg.norm(e) < 1e-12:
+        raise ValueError("tangent reference is parallel to line of sight")
     e = unit(e)
     n = unit(np.cross(u, e))
     return e, n

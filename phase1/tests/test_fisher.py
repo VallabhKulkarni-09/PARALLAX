@@ -63,3 +63,12 @@ def test_correlation_is_invariant_to_parameter_scaling():
     c2 = covs / np.outer(ds, ds)
 
     np.testing.assert_allclose(c1, c2, atol=1e-12)
+
+
+def test_star_solution_prior_reduces_timing_pointing_correlation():
+    observations = _single_target(2.0, n=10)
+    weak = analyse(observations, pointing_prior_sigma=20.0 * ARCSEC)
+    strong = analyse(observations, pointing_prior_sigma=0.1 * ARCSEC)
+    assert weak.rank == strong.rank == 3
+    assert strong.max_timing_pointing_correlation < weak.max_timing_pointing_correlation
+    assert strong.crlb_dt_ms < weak.crlb_dt_ms

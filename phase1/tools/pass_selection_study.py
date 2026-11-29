@@ -31,13 +31,14 @@ from leo_obs.constants import (  # noqa: E402
     INCLINATION_SETS,
 )
 from leo_obs.fisher import analyse  # noqa: E402
-from leo_obs.model import build_observations, sigma_from_arcsec  # noqa: E402
+from leo_obs.model import build_observations, geometric_los, sigma_from_arcsec  # noqa: E402
 from leo_obs.orbits import (  # noqa: E402
     Sp3Ephemeris,
     find_passes,
     load_orbit_series,
 )
 from leo_obs.sweep import OBSERVER, T0, _target  # noqa: E402
+from leo_obs.pointing import make_pointing_model  # noqa: E402
 
 SETS = dict(INCLINATION_SETS)
 
@@ -55,7 +56,7 @@ def _passes(observer, target, t0: float, days: float):
     )
 
 
-def _draw(observer, prepared, n_passes: int, seed: int, sigma: float) -> float:
+def _draw(observer, prepared, n_passes: int, seed: int, sigma: float, pointing_model) -> float:
     rng = np.random.default_rng(seed)
     observations = []
     for tid, target, passes in prepared:
@@ -66,7 +67,7 @@ def _draw(observer, prepared, n_passes: int, seed: int, sigma: float) -> float:
             times = np.linspace(t_min - 30.0, t_min + 30.0, 20)
             observations.extend(
                 build_observations(
-                    observer, target, times, sigma, target_id=tid
+                    observer, target, times, sigma, target_id=tid, pointing_model=pointing_model
                 )
             )
     return analyse(observations).max_timing_pointing_correlation
@@ -78,6 +79,12 @@ def main() -> None:
     ap.add_argument("--draws", type=int, default=40)
     ap.add_argument("--passes", type=int, nargs="+", default=[3, 8])
     ap.add_argument("--sigma", type=float, default=0.2)
+    ap.add_argument(
+        "--pointing-model",
+        choices=("sky-fixed", "inertial-rotation", "body-fixed-lvlh", "body-fixed-target-tracking"),
+        default="sky-fixed",
+        help="mounting-error model; sky-fixed reproduces the published baseline",
+    )
     ap.add_argument(
         "--observer",
         nargs="+",
@@ -97,7 +104,16 @@ def main() -> None:
 
     sigma = sigma_from_arcsec(args.sigma)
 
-    if args.observer:
+    if args.pointing_model != "sky-fixed":
+        reading = [
+            "## Reading",
+            "",
+            "These values use a non-baseline pointing model and must not be "
+            "compared to the published sky-fixed headline without reporting "
+            "the model name, attitude law, campaign, and random-draw band.",
+            "",
+        ]
+    elif args.observer:
         files: list[str] = []
         for p in args.observer:
             if os.path.isdir(p):
@@ -159,11 +175,16 @@ def main() -> None:
             + f" (window {days:.2f} d, r_max 4000 km)"
         )
 
+    first_target = prepared[next(iter(prepared))][0][1]
+    pointing_model = make_pointing_model(
+        args.pointing_model, geometric_los(observer, first_target, t0)
+    )
+
     lines = [
         "# Pass-selection sensitivity",
         "",
-        f"Observer: {observer_desc}. Targets: 800 km, RAANs 40/100/160, only "
-        "inclination varies.",
+        f"Observer: {observer_desc}. Pointing model: `{pointing_model.name}`. "
+        "Targets: 800 km, RAANs 40/100/160, only inclination varies.",
         "",
         window_desc,
         "Each draw selects N passes per target from all passes with range "
@@ -185,7 +206,7 @@ def main() -> None:
         for label in SETS:
             vals = np.array(
                 [
-                    _draw(observer, prepared[label], n_passes, s, sigma)
+                    _draw(observer, prepared[label], n_passes, s, sigma, pointing_model)
                     for s in range(args.draws)
                 ]
             )

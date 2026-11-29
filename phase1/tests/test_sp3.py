@@ -2,7 +2,7 @@ import gzip
 
 import numpy as np
 
-from leo_obs.orbits import load_orbit_series, load_sp3_series, read_orbit_text
+from leo_obs.orbits import check_coverage, load_orbit_series, load_sp3_series, read_orbit_text
 from leo_obs.sp3 import parse_sp3
 
 
@@ -84,3 +84,20 @@ def test_gzipped_sp3_reads_through_both_loaders(tmp_path):
         assert d.sat_id == "G01"
         assert len(d.times) == 2
         np.testing.assert_allclose(d.pos_ecef[0], [7.000e6, 0.100e6, -0.200e6])
+
+
+def test_coverage_check_reports_endpoint_and_internal_gaps():
+    data = parse_sp3(SAMPLE)["G01"]
+    start, end = data.times
+    complete = check_coverage(data, start, end)
+    assert complete.complete
+    assert complete.cadence_s == 900.0
+
+    late = check_coverage(data, start - 1.0, end)
+    assert not late.complete
+    assert not late.start_covered
+
+    data.times = np.array([start, end, end + 900.0, end + 2700.0])
+    gap = check_coverage(data, start, data.times[-1])
+    assert not gap.complete
+    assert gap.gaps == ((end + 900.0, end + 2700.0),)
