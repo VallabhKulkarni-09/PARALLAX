@@ -1,5 +1,7 @@
 # PARALLAX
 
+[![tests](https://github.com/VallabhKulkarni-09/PARALLAX/actions/workflows/tests.yml/badge.svg)](https://github.com/VallabhKulkarni-09/PARALLAX/actions/workflows/tests.yml)
+
 **Separating clock error from pointing error in space-based satellite tracking.**
 
 ## The problem
@@ -140,7 +142,9 @@ Raw orbit products are not included in this repository.
   without a login.
 
 The recorded results in `phase1/results/` were produced from these products and
-can be regenerated once the files are present.
+can be regenerated once the files are present. The exact filenames and validity
+windows used are listed in [`data/MANIFEST.md`](data/MANIFEST.md), so every
+recorded number is traceable to a specific product.
 
 ## Assumptions
 
@@ -169,6 +173,10 @@ These are stated explicitly because they set the scale of the result:
   or accuracy promise.
 - The physical mechanism behind the observed dependence on pass selection is not
   identified. The project documents that boundary rather than closing it.
+
+## License
+
+Released under the MIT License. See [`LICENSE`](LICENSE).
 
 ## Author
 
