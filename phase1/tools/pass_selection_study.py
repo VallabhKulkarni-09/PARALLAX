@@ -104,16 +104,7 @@ def main() -> None:
 
     sigma = sigma_from_arcsec(args.sigma)
 
-    if args.pointing_model != "sky-fixed":
-        reading = [
-            "## Reading",
-            "",
-            "These values use a non-baseline pointing model and must not be "
-            "compared to the published sky-fixed headline without reporting "
-            "the model name, attitude law, campaign, and random-draw band.",
-            "",
-        ]
-    elif args.observer:
+    if args.observer:
         files: list[str] = []
         for p in args.observer:
             if os.path.isdir(p):
@@ -246,6 +237,15 @@ def main() -> None:
             "",
         ]
 
+    if args.pointing_model != "sky-fixed":
+        reading = [
+            "## Reading",
+            "",
+            "These values use a non-baseline pointing model and must not be "
+            "compared to the published sky-fixed headline without reporting "
+            "the model name, attitude law, campaign, and random-draw band.",
+            "",
+        ]
     lines += reading
 
     text = "\n".join(lines)

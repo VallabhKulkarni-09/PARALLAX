@@ -227,3 +227,23 @@ Total: about 4–5 weeks of focused work.
 - Track B outcome is published against the pre-registered rule.
 - Every number in `results/` is regenerable from a tagged commit and hashed
   inputs.
+
+---
+
+## Status (2026-11-29)
+
+| item | status |
+|---|---|
+| WS0 pre-registration committed and tagged | done, tag `track-b-prereg` before any Track B code or data |
+| WS0 packaging, drift check | done; `conftest.py` removed, tests pass via `pip install -e .` |
+| WS0 run records | done for the new tools (`leo_obs/provenance.py`); older tools unchanged |
+| WS1 analytic timing column, pole-safe basis, closed form | done; closed form checked on all 14 default runs |
+| WS2 pointing models | done; results in `phase1/results/pointing_models/`. The sky-fixed model is not conservative: target-tracking camera median 0.60 |
+| WS2 generalised closed form | done as a Schur complement (`general_separability`), tested against the Fisher bound |
+| WS3 explanation and scheduler | done; `results/geometry_explanation.md`, `results/schedule/` |
+| WS4 star prior | done; `results/star_prior_study.md` and `.png` |
+| WS5 Track B | tool and coverage check done; **not run**, target ephemerides not acquired (see `data/MANIFEST.md`) |
+| WS6 error budget | done; `results/error_budget.md` |
+
+Open: run Track B; extend run records to the older tools; test the scheduler
+under orbit perturbation before quoting its numbers as achievable.

@@ -29,3 +29,27 @@ def test_closed_form_matches_fisher_correlation():
         result.max_timing_pointing_correlation,
         rtol=1e-6,
     )
+
+
+import pytest
+
+from leo_obs.pointing import BodyFixed, LVLH
+from leo_obs.separability import general_separability
+from leo_obs.sweep import build_scenario, default_scenarios
+
+
+@pytest.mark.parametrize("spread", [False, True])
+def test_closed_form_matches_every_default_scenario(spread):
+    for scenario in default_scenarios():
+        observations, _ = build_scenario(scenario, spread_passes=spread)
+        closed = sky_fixed_separability(observations).predicted_max_correlation
+        full = analyse(observations).max_timing_pointing_correlation
+        assert abs(closed - full) < 5e-4, scenario.name
+
+
+@pytest.mark.parametrize("model", [None, BodyFixed(LVLH())])
+def test_general_separability_matches_fisher_timing_bound(model):
+    times = T0 + 3000.0 + np.linspace(-300.0, 300.0, 25)
+    observations = build_observations(OBS, TGT, times, 0.2 * ARCSEC, pointing_model=model)
+    general = general_separability(observations)
+    np.testing.assert_allclose(general.sigma_dt * 1e3, analyse(observations).crlb_dt_ms, rtol=1e-6)

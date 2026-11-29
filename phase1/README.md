@@ -69,8 +69,11 @@ not a cosmetic one.
 ## Explicit assumptions (cite these in any writeup)
 
 1. **Pointing bias is constant in the local tangent frame over an arc.** A bias
-   fixed in inertial space would be easier to separate; this is the conservative
-   choice.
+   fixed in inertial space was expected to be easier to separate, but on
+   Sentinel-3A it is similar (3-pass median 0.21–0.28 vs 0.17–0.20), and a
+   mounting error on a target-tracking camera is much harder (0.60–0.64). This
+   is therefore not the conservative choice; see
+   `results/pointing_models/`.
 2. **Centroid noise is isotropic and Gaussian**, σ = 0.20″ per axis by default.
 3. **Orbits are known exactly** in the synthetic sweep. Real SP3/EOF error
    enters only in the real-observer check, and is not propagated into the CRLB.
@@ -98,7 +101,7 @@ not a cosmetic one.
 
 ```bash
 # from phase1/
-../.venv/bin/python -m pytest tests -q      # 38 tests
+../.venv/bin/python -m pytest tests -q      # 50 tests
 ../.venv/bin/python run_phase1.py           # sweep + controls + noise + recovery
 ../.venv/bin/python tools/observer_node_study.py   # observer-node interaction control
 ../.venv/bin/python tools/pass_selection_study.py  # random-pass distribution (40 draws)

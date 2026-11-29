@@ -53,3 +53,25 @@ ephemerides. This is a deliberate simplification so that inclination, range and
 relative velocity can be varied independently. It is also the main external
 validity limitation of the recorded numbers: only the observer side of every
 real-observer result is real data.
+
+---
+
+## Track B target ephemerides (not yet acquired)
+
+`phase1/tools/track_b.py` needs precise orbits covering the whole Sentinel-3A
+window (2026-10-28 21:59:42 to 2026-11-03 23:59:42 UTC) for the pre-registered
+candidates, in this order: Sentinel-3B, Sentinel-6A, CryoSat-2, Jason-3,
+Swarm-A, Swarm-B. Every candidate must be either supplied (`--target`) or
+declared unavailable with a reason (`--unavailable`), and the reason is written
+into `results/track_b.md`.
+
+| candidate | likely source | access |
+|---|---|---|
+| Sentinel-3B | Copernicus Data Space, `S3B_OPER_AUX_POEORB` | free account |
+| Sentinel-6A | Copernicus Data Space POD products, or CDDIS | account |
+| CryoSat-2 | ESA Navigation Support Office SP3 (`L12`) | anonymous |
+| Jason-3 | CDDIS / IDS orbit products | Earthdata account |
+| Swarm-A, Swarm-B | ESA Navigation Support Office or Swarm dissemination server | anonymous / free account |
+
+Record each file's name and SHA-256 here when it is acquired. The run record at
+the top of `results/track_b.md` lists the same hashes.
