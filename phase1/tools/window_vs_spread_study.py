@@ -39,6 +39,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from leo_obs.constants import (  # noqa: E402
+from leo_obs.provenance import header  # noqa: E402
     DEFAULT_PASS_DT_S,
     DEFAULT_PASS_R_MAX_M,
     DEFAULT_TARGET_ALT_KM,
@@ -124,6 +125,7 @@ def main() -> None:
                 files.extend(sorted(glob.glob(p)))
         if not files:
             raise SystemExit("no orbit files matched --observer")
+        inputs = files
         data = load_orbit_series(files, args.sat)
         observer = Sp3Ephemeris(data)
         coverage_s = float(data.times[-1] - data.times[0])

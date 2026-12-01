@@ -1,7 +1,7 @@
 <!-- run record
 tool: tools/track_b.py
-commit: 57c26bc4cbd1+dirty
-generated_utc: 2026-12-01T04:55:01+00:00
+commit: 3a5ec0ba45ae
+generated_utc: 2026-12-01T19:05:14+00:00
 observer: S3A, 6.03 d
 draws: 40
 passes: 3
@@ -53,10 +53,10 @@ Run under the rule in `track_b_preregistration.md` (tag `track-b-prereg`).
 
 | candidate | status |
 |---|---|
-| sentinel-3b | unavailable: same orbital plane as observer; min range ~13400 km exceeds r_max=4000 km, so no pass exists |
-| sentinel-6a | unavailable: no account; archive product is not SP3/EOF |
+| sentinel-3b | unavailable: same altitude/inclination as observer, no passes |
+| sentinel-6a | unavailable: no data acquired |
 | cryosat-2 | selected (11541 epochs, 60 s) |
-| jason-3 | unavailable: no Earthdata account |
+| jason-3 | unavailable: no data acquired |
 | swarm-a | selected (28801 epochs, 30 s) |
 | swarm-b | selected (28801 epochs, 30 s) |
 

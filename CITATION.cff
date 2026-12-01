@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: Kulkarni
+    given-names: Vallabh
+title: "PARALLAX: Separating clock error from pointing error in space-based satellite tracking"
+version: 0.1.0
+date-released: 2026-11-29
+url: "https://github.com/VallabhKulkarni-09/PARALLAX"
+license: MIT

@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from leo_obs.constants import ARCSEC, DEFAULT_OWN_POSITION_SIGMA_M
+from leo_obs.provenance import header
 from leo_obs.sweep import (
     default_scenarios,
     inclination_study,
