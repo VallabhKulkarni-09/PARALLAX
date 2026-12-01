@@ -258,25 +258,6 @@ Raw orbit products are not included. See [`data/MANIFEST.md`](data/MANIFEST.md) 
 
 ---
 
-## ⚠️ Scope & Limitations
-
-**What's included:**
-- ✅ Measurement-level Fisher information analysis
-- ✅ Multi-pass, multi-target geometry optimization
-- ✅ Four pointing-error models tested
-- ✅ Real-target validation (3 satellites)
-- ✅ Closed-form separability formula
-
-**What's NOT included:**
-- ❌ Image rendering, star detection, plate-solving (out of scope)
-- ❌ Full Monte Carlo orbit error propagation (quick assessment only)
-- ❌ System-level timing promises (Cramér–Rao bound is formal)
-- ❌ Physical orbital mechanism explaining motion scatter
-
-**Quote carefully:** These numbers rank geometries and pointing models. They're not system-level performance guarantees.
-
----
-
 ## 🤝 Contributing
 
 Issues and questions welcome! For bugs, include:
