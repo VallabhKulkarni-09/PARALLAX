@@ -15,6 +15,9 @@ dependencies = [
     "matplotlib==3.11.2",
 ]
 
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
 [tool.setuptools]
 package-dir = {"" = "phase1"}
 
