@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🛰️ PARALLAX
+# PARALLAX
 
 **Separating Clock Error from Pointing Error in Space-Based Satellite Tracking**
 
@@ -14,7 +14,7 @@
 
 ---
 
-## 🎯 The Problem
+## The Problem
 
 When one satellite photographs another, the measured position can be off by **tens of arcseconds** (75–150 meters at typical LEO ranges). Two different faults produce nearly identical symptoms:
 
@@ -22,7 +22,7 @@ When one satellite photographs another, the measured position can be off by **te
 <tr>
 <td width="50%" align="center">
 
-**⏱️ Clock Error**
+**Clock Error**
 
 Camera records the wrong timestamp.  
 Target appears shifted along its motion.  
@@ -31,7 +31,7 @@ Target appears shifted along its motion.
 </td>
 <td width="50%" align="center">
 
-**📐 Pointing Error**
+**Pointing Error**
 
 Camera is aimed slightly wrong.  
 Entire image (stars included) shifts.  
@@ -45,7 +45,7 @@ Entire image (stars included) shifts.
 
 ---
 
-## 🔬 The Solution
+## The Solution
 
 This project uses **Fisher information analysis** on multi-pass, multi-target observations to quantify parameter correlation. When timing and pointing errors are strongly correlated (correlation → 1.0), they're indistinguishable. When weakly correlated (→ 0.0), they're separable.
 
@@ -55,7 +55,7 @@ This project uses **Fisher information analysis** on multi-pass, multi-target ob
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
 ```bash
 git clone https://github.com/VallabhKulkarni-09/PARALLAX.git
@@ -76,11 +76,11 @@ python tools/schedule.py --observer ../campaign_data --sat S3A --passes 3 8
 
 **Requirements:** Python 3.12+, NumPy, SciPy, Astropy, Matplotlib
 
-📖 **New here?** See [Quick Start Guide](docs/QUICKSTART.md) for detailed walkthrough.
+**New here?** See [Quick Start Guide](docs/QUICKSTART.md) for detailed walkthrough.
 
 ---
 
-## 📊 Key Results
+## Key Results
 
 | Configuration | max_corr | Timing Precision | Interpretation |
 |---|:---:|:---:|---|
@@ -94,23 +94,23 @@ python tools/schedule.py --observer ../campaign_data --sat S3A --passes 3 8
 
 ---
 
-## ✨ What Makes This Special
+## What Makes This Special
 
 <table>
 <tr>
 <td width="33%">
 
-### 🎯 Complete Answer
+### Complete Answer
 Answers **both** parts:
-- ✅ Can they be separated?
-- ✅ What geometry achieves it?
+- Can they be separated?
+- What geometry achieves it?
 
 Includes closed-form formula + optimal scheduler.
 
 </td>
 <td width="33%">
 
-### 🔬 Pre-Registered Validation
+### Pre-Registered Validation
 Track B validation was [pre-registered](track_b_preregistration.md) with fixed decision rules **before** seeing real data.
 
 **Result:** "shifts materially"  
@@ -119,7 +119,7 @@ Track B validation was [pre-registered](track_b_preregistration.md) with fixed d
 </td>
 <td width="33%">
 
-### 🛠️ Production Ready
+### Production Ready
 - 50 passing tests with CI
 - Byte-reproducible results
 - Full provenance tracking
@@ -129,28 +129,28 @@ Track B validation was [pre-registered](track_b_preregistration.md) with fixed d
 </tr>
 </table>
 
-### 📐 Four Pointing Models Tested
+### Four Pointing Models Tested
 
 The commonly-used "sky-fixed" model **isn't the worst case**:
 
 | Model | Median max_corr | Difficulty |
 |---|:---:|---|
-| Nadir-pointing camera | 0.08 | ✅ Easiest to separate |
+| Nadir-pointing camera | 0.08 | Easiest to separate |
 | Sky-fixed (inertial) | 0.18 | Baseline |
 | Inertial rotation | 0.21 | Slightly harder |
-| Target-tracking camera | **0.60** | ⚠️ **3× harder** |
+| Target-tracking camera | **0.60** | **3× harder** |
 
 **Takeaway:** Quote the pointing model with any separability number.
 
 ---
 
-## 🗂️ Repository Structure
+## Repository Structure
 
 ```
 PARALLAX/
-├── 📄 README.md                        You are here
-├── 📋 track_b_preregistration.md       Real-target validation protocol (tag: track-b-prereg)
-├── 📁 phase1/                          Core analysis (Phase 1)
+├── README.md                        You are here
+├── track_b_preregistration.md       Real-target validation protocol (tag: track-b-prereg)
+├── phase1/                          Core analysis (Phase 1)
 │   ├── leo_obs/                        Python library (3,085 lines)
 │   │   ├── model.py                    Forward model, Fisher information
 │   │   ├── separability.py             Closed-form geometry analysis
@@ -158,7 +158,7 @@ PARALLAX/
 │   │   ├── orbits.py                   SP3/EOF readers, pass finding
 │   │   └── frames.py, geometry.py      Coordinate transforms
 │   ├── tools/                          Analysis drivers
-│   │   ├── schedule.py                 ⭐ Optimal pass selection
+│   │   ├── schedule.py                 Optimal pass selection
 │   │   ├── track_b.py                  Real-target validation
 │   │   └── synthetic_studies.py        Geometry/star/error studies
 │   ├── tests/                          50 unit tests (pytest)
@@ -167,8 +167,8 @@ PARALLAX/
 │   │   ├── schedule/                   Optimized schedules
 │   │   └── phase1_sweep.csv            Synthetic parameter sweep
 │   └── run_phase1.py                   Main synthetic driver
-├── 📁 campaign_data/                   Sentinel-3A orbit files (not in repo)
-├── 📁 docs/                            Documentation
+├── campaign_data/                   Sentinel-3A orbit files (not in repo)
+├── docs/                            Documentation
 │   ├── QUICKSTART.md                   5-minute onboarding
 │   ├── RESULTS.md                      Complete numerical results
 │   └── summary_figure.png              Validation summary (4 panels)
@@ -177,7 +177,7 @@ PARALLAX/
 
 ---
 
-## 🚀 Usage Examples
+## Usage Examples
 
 ### Run the Synthetic Sweep
 ```bash
@@ -218,26 +218,26 @@ python tools/track_b.py \
 
 ---
 
-## 🔑 Key Findings
+## Key Findings
 
-### 1️⃣ Pass Selection Dominates Separability
+### 1. Pass Selection Dominates Separability
 Random draws of 3 passes span **0.08–0.42** (5× range). Optimal selection → **0.001**. This isn't about inclination diversity or velocity—it's about sampling **different target motion directions**.
 
-### 2️⃣ Pointing Model Matters More Than Expected
+### 2. Pointing Model Matters More Than Expected
 "Sky-fixed conservative" claim was **wrong**:
 - Nadir camera: easier (0.08)
 - Target-tracking: **3× harder** (0.60)
 
-### 3️⃣ Stars Help Only for High-Precision Plate Solving
+### 3. Stars Help Only for High-Precision Plate Solving
 Star-solution prior improves things only when better than **~0.05″**. At typical plate-solve quality (0.1–0.2″), multi-pass geometry already dominates.
 
-### 4️⃣ Real Targets Shift the Distribution
+### 4. Real Targets Shift the Distribution
 - Synthetic circular orbits: 0.18
 - Real satellites (CryoSat-2, Swarm): **0.28**
 
-Pre-registered outcome: **"shifts materially"** ✅
+Pre-registered outcome: **"shifts materially"**
 
-### 5️⃣ Closed-Form Formula Explains the Result
+### 5. Closed-Form Formula Explains the Result
 For sky-fixed pointing, separability depends on scatter in apparent target motion:
 
 ```
@@ -248,7 +248,7 @@ where `g` = timing Jacobian (angular velocity on sky). Reproduces all test scena
 
 ---
 
-## 📚 Data Sources
+## Data Sources
 
 **Observer orbit:** Sentinel-3A precise ephemerides (Copernicus Data Space, 6-day campaign)  
 **Real targets:** CryoSat-2, Swarm-A, Swarm-B precise orbits (ESA NSO)  
@@ -258,7 +258,7 @@ Raw orbit products are not included. See [`data/MANIFEST.md`](data/MANIFEST.md) 
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Issues and questions welcome! For bugs, include:
 - Python version, OS, PARALLAX commit
@@ -269,7 +269,7 @@ See [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/) for templates.
 
 ---
 
-## 📖 Citation
+## Citation
 
 ```bibtex
 @software{parallax2026,
@@ -285,7 +285,7 @@ Or use [`CITATION.cff`](CITATION.cff).
 
 ---
 
-## 📄 License
+## License
 
 MIT License - see [LICENSE](LICENSE) for details.
 
