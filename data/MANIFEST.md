@@ -149,3 +149,56 @@ e3f2936af6bbd1b0d496d55b7dee8bbe26077f7681aea82f7b120672d3ae2c67  swarm-b/SWRBes
 
 These are the same hashes recorded in the run record at the top of
 `results/track_b.md`.
+
+---
+
+## Calibration study targets (acquired 2026-12-18)
+
+Used by `phase1/tools/calibration_study.py` and `phase1/tools/ground_validation.py`.
+Place them in `campaign_data/slr/` and `campaign_data/gnss/`. The LEO targets
+are the Track B files above (`campaign_data/track_b/`).
+
+### Laser-ranging targets: ILRS CPF predictions
+
+Source: **EUROLAS Data Center (DGFI-TUM)**, no login required,
+`https://edc.dgfi.tum.de/pub/slr/cpf_predicts_v2/2026/<target>/`.
+One DGF prediction per target, issued 2026-10-28, valid 2026-10-28 00:00 to
+2026-11-04 00:00 UTC, position-only, 30-120 s cadence.
+
+These are **predictions** (metre-level along-track). They supply the geometry
+only. Where the study assumes calibration-grade orbits (`slr-precise`), a real
+campaign would use the post-fit laser-ranging orbit for the same arcs.
+
+```
+22a851981bbf8ad5681a2ece1788c769d616c7e7ae3452006b61289041dc24d3  ajisai_cpf_261028_30101.dgf
+95d225b559a01cbc56deb3bbb8126776c536d2b5e8d44d26a87b4f853ad7fbf3  etalon1_cpf_261028_30101.dgf
+086a880efeed569083d3f744f3038bc0d43c95cc73b5734dc99391cc82a92812  etalon2_cpf_261028_30101.dgf
+bf2b263c165dba9ca31a93ef0ae9c2a796f538b46351da6a96399c6b07f2c582  lageos1_cpf_261028_30101.dgf
+de6ec7b2aa1e1e0ab5c48a73e81f9fac38cb75c8022542c3ed42d1247bcbe776  lageos2_cpf_261028_30101.dgf
+9c61d814f5f6a3fe6a8560efe74855b12109376fdbe8035e0163cd5f82d43335  lares2_cpf_261028_30101.dgf
+27b66d2880d7df97bd60119e86803e4f7d529faf0e773f8e9e7ffc7c6aea2fdb  lares_cpf_261028_30101.dgf
+1b8162a7d9ef7311553f01e5c50c11f45e1d6ff4d4bfdade60b6169d57a56d6a  larets_cpf_261028_30101.dgf
+39ce20d9556f7237ef105c1ad644caeb22e996238bbabc2e6cdef9b118be7784  starlette_cpf_261028_30101.dgf
+fa9ca4a1601d8b699462833aa7dff9b5bcd205f4520372b4cf3e424a0c0cb066  stella_cpf_261028_30101.dgf
+```
+
+### GPS: IGS rapid orbits
+
+Source: **BKG IGS data centre**, no login required,
+`https://igs.bkg.bund.de/root_ftp/IGS/products/<gps week>/`. Combined rapid
+orbits (`IGS0OPSRAP`), 15 min cadence, GPS satellites G01-G32, DOY 301-308
+(2026-10-28 to 2026-11-04). Final orbits were not yet published for the window.
+
+```
+5ef8a9a95d7ed5a235698d52721f54cc171b5f684eafcc1e5cd7c643a8e1e425  IGS0OPSRAP_20263010000_01D_15M_ORB.SP3.gz
+d94c764f17e3dd86a59d04b387b9d02a2189b672b7bc621f3e72c7fd51673966  IGS0OPSRAP_20263020000_01D_15M_ORB.SP3.gz
+c62a816d3c21741a9a737d78310eadabc1c59f8975d27cd0b7c723e72f4284b1  IGS0OPSRAP_20263030000_01D_15M_ORB.SP3.gz
+4a4c3be9c76f8bbc95a11651a9fb9799e1d7aa902085740a718428d505ce78bd  IGS0OPSRAP_20263040000_01D_15M_ORB.SP3.gz
+dc4d47189b6bf566e09613736e6ca94c54c017119d431275646df48ce33d6f60  IGS0OPSRAP_20263050000_01D_15M_ORB.SP3.gz
+3981477c9c9c102ba4c03bc6666cf42d3d797019f687d29d1c804c4ed38b490b  IGS0OPSRAP_20263060000_01D_15M_ORB.SP3.gz
+99a9dd75532fabb07b631467d58fcd45f6f6acd498ecae4247d5a507a1db3263  IGS0OPSRAP_20263070000_01D_15M_ORB.SP3.gz
+89e85d3924faf4ba7622a9886f927d68f67a11a82cd46e820e1cfc2b5d960bfc  IGS0OPSRAP_20263080000_01D_15M_ORB.SP3.gz
+```
+
+Parsed orbits are cached under `campaign_data/.cache/` when `--cache` is
+passed. The cache key includes each file's name, size and mtime.

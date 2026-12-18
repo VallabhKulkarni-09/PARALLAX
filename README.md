@@ -70,16 +70,50 @@ Deviation from the protocol: Sentinel-3B had full coverage, but it shares Sentin
 
 Track B uses real **ephemerides** with simulated LOS. No real images have been processed yet.
 
+## Calibration model
+
+The Phase 1 numbers above come from a 3-parameter model: one clock offset and one pointing offset held constant for 6 days, perfect target orbits, instantaneous exposures, and no visibility check. [`leo_obs/calib.py`](phase1/leo_obs/calib.py) replaces that with the parameters a real sensor needs.
+
+| piece | model |
+|---|---|
+| time tag | `t = t_tag + latency + drift·(t_tag − t_ref) + s·(T + dT)`, where `s` is the position in the exposure and `dT` the exposure-duration error |
+| sensor | **rate track**: the target is a point and stars trail at its rate. **Sidereal**: stars are points and the target streak's two endpoints are measured |
+| stars | a frame is plate-solved if its star trail is ≤ 10″. Plate-solved frames are measured against their own stars (0.1″ per frame); the rest rely on 5″ attitude knowledge plus a misalignment model |
+| pointing | 3-axis rotation in the camera frame, roll included: constant, constant + once-per-orbit, or per pass with a stability prior |
+| target orbits | radial/along-track/cross-track offset per target or per pass, with a prior set by the orbit product class ([`targets.py`](phase1/leo_obs/targets.py)) |
+| visibility | target sunlit, ≥ 40° from the Sun, ≥ 5° above the Earth limb (space) or ≥ 20° elevation at night (ground), rate ≤ 1°/s, range limit ([`visibility.py`](phase1/leo_obs/visibility.py)) |
+| targets | real orbits: S3A observer; CryoSat-2 and Swarm-A/B (ESA POD), 10 laser-ranging satellites (ILRS CPF), 32 GPS satellites (IGS rapid) |
+
+Results for 3 targets × 3 arcs, 40 paired draws ([`calibration_study.md`](phase1/results/calibration/calibration_study.md)). σ_latency is a Cramér–Rao bound with every other parameter fitted alongside it.
+
+| finding | numbers |
+|---|---|
+| Sidereal tracking with streak endpoints beats rate tracking for LEO targets | median σ_latency 27 µs vs 699 µs. Only 8% of rate-track LEO frames keep usable stars |
+| Rate tracking needs pass-to-pass pointing stability ≤ 1″ to reach 1 ms | 0.3″: 718 µs, 1″: 887 µs, 3″: 1.55 ms, 10″: 3.0 ms, unconstrained: 10.6 ms |
+| Target orbits must be precise | errors independent per pass: TLE-class 1.96 ms vs laser-ranging-grade 27 µs. Precise orbits cost ~nothing vs perfect ones |
+| GNSS targets mainly help rate-track sensors | they keep 59% of frames plate-solved, but their slow motion carries less timing signal (189 µs vs 27 µs sidereal) |
+
+The model was checked three ways:
+- **Noise-free injection:** recovers every parameter to ~2×10⁻³ σ.
+- **Monte Carlo:** the scatter of 25 noisy fits matches the predicted covariance to within the expected sampling error, with χ²/dof ≈ 1.
+- **Ground pipeline:** [`ground_validation.md`](phase1/results/calibration/ground_validation.md) runs end to end on a simulated Graz telescope observing LAGEOS-1, LARES and Starlette. It recovers a 12.5 ms latency to 12.54 ± 0.05 ms. Across 7 seeds the latency z-scores were +0.67, +0.03, −0.26, +0.32, −2.61, −0.84 and −0.90. The same check shows that skipping the annual-aberration conversion of plate-solved RA/Dec leaves 11.8″ residuals and biases the latency by 1.8 ms.
+
 ## Limitations
 
 These are the assumptions most likely to move the numbers, roughly in order of impact.
 
-1. **Pointing is constant over the whole campaign.** One bias is fitted over 6 days. Multi-pass separability depends on this. Thermoelastic misalignment that varies per orbit or per pass pushes the problem back toward the single-pass degenerate case. The pointing-stability requirement has not been derived yet.
-2. **Target along-track ephemeris error is not in the state vector.** Along-track error δs looks like a clock error `dt ≈ δs / v`. A 5 m offset common to all targets already biases dt by 0.15 ms ([`error_budget.md`](phase1/results/error_budget.md)), which is ~100× the scheduled σ_dt. Calibration targets need cm-level orbits (SLR or GNSS-POD satellites). TLE-class targets will not work.
-3. **No observability mask.** Pass finding only checks range < 4000 km. Target illumination, Sun exclusion, limiting magnitude and trail rate are not modelled, so the scheduler can choose passes that produce no data.
-4. **`body-fixed-lvlh` cannot see its targets.** They sit 73–91° off nadir, and rotation about the boresight is dropped even though it is the dominant degree of freedom at that angle. Ignore its row until it is rebuilt as an off-nadir mount with all three rotations.
-5. **Exposure timing is not modelled.** Observations are instantaneous. Shutter latency and the exposure-midpoint convention are the usual physical source of a constant clock bias, and they belong in the forward model.
-6. **Provenance is incomplete.** Only `track_b.md` was generated from a clean commit. Several results carry `+dirty` stamps or no run record, and the IERS table version is not recorded.
+1. **The Phase 1 tables above predate the calibration model.** They keep constant pointing, perfect target orbits, instantaneous exposures and no visibility mask. Use [`calibration_study.md`](phase1/results/calibration/calibration_study.md) for design decisions.
+2. **No real images yet.** The ground-validation tool reads a documented observation format ([`obsfile.py`](phase1/leo_obs/obsfile.py)). Every run so far is simulated.
+3. **The calibration model leaves out:**
+   - target brightness and detection probability;
+   - star density at the limiting magnitude;
+   - attitude error correlated from frame to frame;
+   - lens distortion;
+   - endpoint centroid degrading with streak length;
+   - orbit errors that vary within an arc.
+4. **Orbit priors are class assumptions.** Replace them with the stated accuracy of the products in use. The SLR geometry comes from CPF *predictions*, and the `slr-precise` prior stands in for post-fit laser-ranging orbits.
+5. **`body-fixed-lvlh` cannot see its targets.** They sit 73–91° off nadir, and rotation about the boresight is dropped. Ignore its row in the pointing-model table.
+6. **Provenance is incomplete.** The calibration results carry `+dirty` stamps until the new code is committed and the tools re-run. Several Phase 1 results have no run record, and the IERS table version is not recorded.
 
 ## Quick start
 
@@ -94,7 +128,7 @@ python -m pytest tests -q          # 50 tests, ~20 s
 python run_phase1.py               # synthetic sweep -> results/phase1_*
 ```
 
-Orbit products are not in the repo. Filenames and sources are listed in [`data/MANIFEST.md`](data/MANIFEST.md). Put the Sentinel-3A EOFs in `campaign_data/` and the targets in `campaign_data/track_b/<name>/`.
+Orbit products are not in the repo. Filenames and sources are listed in [`data/MANIFEST.md`](data/MANIFEST.md). Put the Sentinel-3A EOFs in `campaign_data/`, the Track B targets in `campaign_data/track_b/<name>/`, the CPF files in `campaign_data/slr/` and the IGS orbits in `campaign_data/gnss/`.
 
 ```bash
 # pass schedule for a real observer
@@ -118,13 +152,28 @@ python tools/track_b.py --observer ../campaign_data --sat S3A \
     --unavailable "jason-3=no data acquired"
 ```
 
+```bash
+# calibration study (real S3A observer; LEO, SLR and GNSS targets)
+python tools/calibration_study.py --observer ../campaign_data --sat S3A \
+    --leo ../campaign_data/track_b --slr ../campaign_data/slr --gnss ../campaign_data/gnss \
+    --cache ../campaign_data/.cache          # ~4 min first run to parse orbits, then ~4 min
+
+# ground validation: simulate a Graz telescope session, then fit it
+CPF="../campaign_data/slr/lageos1_cpf_261028_30101.dgf ../campaign_data/slr/lares_cpf_261028_30101.dgf ../campaign_data/slr/starlette_cpf_261028_30101.dgf"
+python tools/ground_validation.py simulate --site graz --cpf $CPF --out results/calibration/ground_sim_obs.csv
+python tools/ground_validation.py fit --site graz --cpf $CPF \
+    --obs results/calibration/ground_sim_obs.csv --out results/calibration/ground_validation.md
+```
+
+To fit real frames, write them in the `parallax-obs v1` format ([`obsfile.py`](phase1/leo_obs/obsfile.py)): UTC time tags as recorded, plate-solved RA/Dec of the streak start and end, and the plate-solve flag per frame. Then run `fit` against the reference orbit.
+
 CI runs the tests, regenerates the synthetic sweep, and fails if any value drifts by more than 1e-4 from the committed CSV ([`check_drift.py`](phase1/tools/check_drift.py)).
 
 ## Layout
 
 ```
 phase1/
-  leo_obs/            library, ~2.4k lines
+  leo_obs/            library, ~3.7k lines
     frames.py         GPS/TAI/UTC handling, ITRS -> GCRS (astropy)
     sp3.py, eof.py    SP3-c/d and Sentinel-3 EOF readers -> SI, ECEF
     orbits.py         circular and SP3 ephemerides (cubic Hermite), pass finding, coverage checks
@@ -136,6 +185,14 @@ phase1/
     estimator.py      Gauss-Newton, used only to check CRLB consistency
     sweep.py          scenarios and controlled studies
     provenance.py     run-record headers (commit, params, input sha256)
+    calib.py          calibration model: time tag, streaks, plate-solve modes, pointing, target orbits, fit
+    visibility.py     observability mask: sunlit, Sun exclusion, limb/elevation, rate, range
+    targets.py        target loaders (LEO SP3, ILRS CPF, IGS SP3) and orbit-class priors
+    interp.py         Lagrange interpolation for position-only products (GNSS, CPF)
+    cpf.py            ILRS CPF v1/v2 reader
+    ground.py         ground-site observers
+    astrometry.py     plate-solved RA/Dec <-> model-apparent LOS (annual aberration)
+    obsfile.py        observation file format for real or simulated frames
   tools/              study drivers, scheduler, Track B, drift check
   tests/              pytest
   results/            generated outputs, each traceable to a tool
@@ -148,15 +205,20 @@ track_b_preregistration.md
 - Time: float GPS seconds. SP3 labels are GPS time and EOF labels are UTC; each is converted explicitly and never guessed.
 - Frame: GCRS. Positions are converted from ITRS once and interpolated in GCRS.
 - Clock bias: `true time = recorded time + dt`. It shifts both observer and target states.
-- Aberration: geocentric observer velocity only. The annual term is common-mode with the star field.
+- Aberration: the model LOS uses the geocentric observer velocity. Plate-solved RA/Dec are converted to that convention with the full barycentric velocity ([`astrometry.py`](phase1/leo_obs/astrometry.py)); skipping this step leaves ~20″ residuals.
+- Time tag: `t_tag` is the recorded tag; `latency` is what to add to get the true shutter-open time (`tag_convention: start`).
 - Residual: observed minus predicted, projected onto the local tangent plane.
 
 ## Roadmap
 
-- Add per-pass or per-orbit-harmonic pointing terms and per-target along-track nuisance parameters, then report σ_dt as a function of pointing stability and target orbit quality.
-- Add an observability mask (sunlit target, Sun exclusion, magnitude, trail rate) to pass finding and the scheduler.
-- Change the scheduler objective from max_corr to σ_dt plus a systematic-bias budget.
-- Run on real images: SLR-tracked targets, with an exposure-midpoint timing model.
+Done: time-tag and streak model, plate-solve modes, pointing-stability and orbit-quality requirements, real LEO/SLR/GNSS targets with a visibility mask, and a ground-validation pipeline with its own file format.
+
+Next:
+- Process real frames: a GPS-timed camera on a telescope at an SLR station, with the camera latency measured independently in the lab.
+- Use post-fit laser-ranging orbits instead of CPF predictions for the reference.
+- Add target brightness, star density and streak-length-dependent centroid noise to the sensor model.
+- Move the scheduler onto the calibration model, with σ_latency as its objective.
+- Fit several sensors jointly, to keep a constellation's time tags consistent.
 
 ## Citation
 

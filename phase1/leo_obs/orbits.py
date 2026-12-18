@@ -365,3 +365,56 @@ def find_passes(
         passes = [passes[i] for i in pick]
 
     return passes
+
+
+def rtn_basis(r: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Columns are the radial, along-track and cross-track unit vectors."""
+    rh = r / np.linalg.norm(r)
+    nh = np.cross(r, v)
+    nh = nh / np.linalg.norm(nh)
+    th = np.cross(nh, rh)
+    return np.column_stack((rh, th, nh))
+
+
+class RTNOffsetEphemeris:
+    """A base ephemeris with a constant offset in the target's own RTN frame.
+
+    This is the target-orbit error model of the calibration work: a precise
+    orbit product is wrong by a slowly varying radial/along-track/cross-track
+    offset, and over the arcs used here a constant offset is the leading term.
+    """
+
+    def __init__(self, base: Ephemeris, rtn_m):
+        self.base = base
+        self.rtn = np.asarray(rtn_m, dtype=float)
+
+    def state(self, t: float) -> tuple[np.ndarray, np.ndarray]:
+        r, v = self.base.state(t)
+        return r + rtn_basis(r, v) @ self.rtn, v
+
+
+def positions_many(eph, ts: np.ndarray) -> np.ndarray:
+    """Positions at many epochs, vectorised where the ephemeris allows it.
+
+    ``Sp3Ephemeris.state_many`` loops in Python; visibility sampling over a
+    multi-day window needs tens of thousands of epochs, so the cubic Hermite
+    formula is evaluated here in vectorised form.  The arithmetic is the same
+    as :meth:`Sp3Ephemeris.state`.
+    """
+    ts = np.atleast_1d(np.asarray(ts, dtype=float))
+    if hasattr(eph, "positions_many"):
+        return eph.positions_many(ts)
+    if isinstance(eph, CircularOrbit):
+        return eph.state_many(ts)[0]
+    if isinstance(eph, Sp3Ephemeris) and eph._spline is None:
+        if ts.min() < eph.t[0] or ts.max() > eph.t[-1]:
+            raise ValueError("sample times outside orbit coverage")
+        i = np.clip(np.searchsorted(eph.t, ts, side="right") - 1, 0, len(eph.t) - 2)
+        dt = (eph.t[i + 1] - eph.t[i])[:, None]
+        s = (ts - eph.t[i])[:, None] / dt
+        h00 = 2 * s**3 - 3 * s**2 + 1
+        h10 = s**3 - 2 * s**2 + s
+        h01 = -2 * s**3 + 3 * s**2
+        h11 = s**3 - s**2
+        return h00 * eph.r[i] + h10 * dt * eph.v[i] + h01 * eph.r[i + 1] + h11 * dt * eph.v[i + 1]
+    return np.array([eph.state(float(t))[0] for t in ts])
